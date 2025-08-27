@@ -15,8 +15,7 @@
 
 ## Hardware Requirements
 
-- 8051 board
-- ESP12 chip
+- 8051 and ESP8266 boards
 - 8051 LCD
 - Regular solar panel
 - 4 LDRs (Light Dependent Resistor)
