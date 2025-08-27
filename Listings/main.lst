@@ -1,0 +1,354 @@
+C51 COMPILER V9.60.7.0   MAIN                                                              08/07/2025 05:58:37 PAGE 1   
+
+
+C51 COMPILER V9.60.7.0, COMPILATION OF MODULE MAIN
+OBJECT MODULE PLACED IN .\Objects\main.obj
+COMPILER INVOKED BY: C:\Keil_v5\C51\BIN\C51.EXE main.c OPTIMIZE(8,SPEED) BROWSE DEBUG OBJECTEXTEND PRINT(.\Listings\main
+                    -.lst) TABS(2) OBJECT(.\Objects\main.obj)
+
+line level    source
+
+   1          #include "Lib_8051.h"
+   2          #include "LCD_1602.h"
+   3          //#include "TIMER.h"
+   4          #include "UART.h"
+   5          #include "main.h"
+   6          #include <stdio.h>
+   7          
+   8          sbit Servo_1 = P2^0;
+   9          sbit Servo_2 = P3^3;
+  10          
+  11          /*ADC pinout*/
+  12          //sbit ADC_CLK = P3^4;
+  13          sbit ADC_A0 = P3^5;
+  14          sbit ADC_A1 = P3^6;
+  15          sbit ADC_A2 = P3^7;
+  16          
+  17          sbit ADC_OE = P2^4;
+  18          sbit ADC_EOC = P2^3;
+  19          sbit ADC_Start = P2^2;
+  20          sbit ADC_ALE = P2^1;
+  21          
+  22          sbit test = P2^7;
+  23          #define ADC_Out P1
+  24          
+  25          //#define PWM_Period 0xC350
+  26          #define PWM_Period 0xB7FE
+  27          
+  28          int Invalue_ADC;
+  29          char string[16];
+  30          
+  31          unsigned int max_average = 1;
+  32          
+  33          float position_servo_1;
+  34          float position_servo_2;
+  35          unsigned int value_voltage_LDR_1, value_voltage_LDR_2, value_voltage_LDR_3, value_voltage_LDR_4;
+  36          unsigned int value_voltage_max_LDR_1, value_voltage_max_LDR_2, value_voltage_max_LDR_3, value_voltage_max_
+             -LDR_4;
+  37          
+  38          unsigned int ON_Period, OFF_Period, DutyCycle;
+  39          int Servo_1_On = 0;
+  40          int Servo_2_On = 0;
+  41          
+  42          void Timer0_delay_50ms()
+  43          {
+  44   1        TMOD = 0x01;
+  45   1        TH0 = 0x3C;     /* 50ms timer value */
+  46   1        TL0 = 0xAF;
+  47   1        TR0 = 1;
+  48   1        while(TF0 == 0);
+  49   1        TR0 = 0;      /* Stop timer0 */
+  50   1        TF0 = 0;
+  51   1      }
+  52          
+  53          void delay_timer0_500ms()
+C51 COMPILER V9.60.7.0   MAIN                                                              08/07/2025 05:58:37 PAGE 2   
+
+  54          {
+  55   1        unsigned int i;
+  56   1        for(i = 0; i < 10; i++)
+  57   1        {
+  58   2          Timer0_delay_50ms();
+  59   2        }
+  60   1      }
+  61          
+  62          void Timer0_PWM_20ms()
+  63          {
+  64   1        TMOD = 0x01;  /* Timer0 mode1 */
+  65   1        TH0 = (PWM_Period >> 8);/* 20ms timer value */
+  66   1        TL0 = PWM_Period;
+  67   1        TF0 = 0;
+  68   1        TR0 = 1;  /* Start timer0 */
+  69   1      }
+  70          
+  71          void PWM_20ms() interrupt 1
+  72          {
+  73   1        TF0 = 0;
+  74   1        if (Servo_1_On) Servo_1 = !Servo_1;
+  75   1        if (Servo_2_On) Servo_2 = !Servo_2;
+  76   1      //  Servo_2 = !Servo_2;
+  77   1        if(Servo_1 || Servo_2)
+  78   1        {
+  79   2          TH0 = (ON_Period >> 8);
+  80   2          TL0 = ON_Period;
+  81   2        } 
+  82   1        else
+  83   1        {
+  84   2          TH0 = (OFF_Period >> 8);
+  85   2          TL0 = OFF_Period;
+  86   2        } 
+  87   1      }
+  88          
+  89          void Set_DutyCycle(float duty_cycle)
+  90          {
+  91   1      //  unsigned int period = 65535 - PWM_Period;
+  92   1        float period = 65535 - PWM_Period;
+  93   1        ON_Period = ((period/100.0) * duty_cycle);
+  94   1        OFF_Period = (period - ON_Period); 
+  95   1        ON_Period = 65535 - ON_Period; 
+  96   1        OFF_Period = 65535 - OFF_Period;
+  97   1      }
+  98          
+  99          void ADC_Init()
+ 100          {
+ 101   1        ADC_Start = 0;
+ 102   1        ADC_ALE = 0;
+ 103   1        ADC_OE = 0;
+ 104   1      }
+ 105          
+ 106          unsigned int ADC_Read(unsigned int channel)
+ 107          {
+ 108   1        unsigned int value;
+ 109   1        ADC_A0 = channel & 0x01;
+ 110   1        ADC_A1 = (channel >> 1) & 0x01;
+ 111   1        ADC_A2 = (channel >> 2) & 0x01;
+ 112   1        
+ 113   1        ADC_ALE = 1;
+ 114   1        ADC_Start = 1;
+ 115   1        
+C51 COMPILER V9.60.7.0   MAIN                                                              08/07/2025 05:58:37 PAGE 3   
+
+ 116   1        ADC_ALE = 0;
+ 117   1        ADC_Start = 0;
+ 118   1        
+ 119   1        while(ADC_EOC);
+ 120   1        while(!ADC_EOC);
+ 121   1        
+ 122   1        ADC_OE = 1;
+ 123   1        value = ADC_Out;
+ 124   1        ADC_OE = 0; 
+ 125   1        return value;
+ 126   1      }
+ 127          
+ 128          void Transfer_voltage(unsigned int value_adc, unsigned int channel)
+ 129          {
+ 130   1        unsigned int value_voltage;
+ 131   1        value_voltage = value_adc * 19;
+ 132   1        if(channel == 0) value_voltage_LDR_1 = value_voltage;
+ 133   1        if(channel == 1) value_voltage_LDR_2 = value_voltage;
+ 134   1        if(channel == 2) value_voltage_LDR_3 = value_voltage;
+ 135   1        if(channel == 3) value_voltage_LDR_4 = value_voltage;
+ 136   1        
+ 137   1      }
+ 138          
+ 139          void ADC_LDR()
+ 140          {
+ 141   1        unsigned int i;
+ 142   1        for(i = 0; i<=3; i++)
+ 143   1        {
+ 144   2          Invalue_ADC = ADC_Read(i);
+ 145   2          Transfer_voltage(Invalue_ADC, i);
+ 146   2          //Delay(20);
+ 147   2        }
+ 148   1      }
+ 149          
+ 150          void Test_LDR_Servo_1()
+ 151          {
+ 152   1        ADC_LDR();
+ 153   1        if (value_voltage_LDR_1 < max_average || value_voltage_LDR_2 < max_average)
+ 154   1        {
+ 155   2          Servo_1_On = 1;
+ 156   2          while (position_servo_1 <= 12.5)
+ 157   2          {
+ 158   3            ADC_LDR();
+ 159   3            if (value_voltage_LDR_1 >= max_average || value_voltage_LDR_2 >= max_average) 
+ 160   3            {
+ 161   4              Servo_1_On = 0;
+ 162   4              break;
+ 163   4            }
+ 164   3            position_servo_1 += 0.25;
+ 165   3            Set_DutyCycle(position_servo_1);
+ 166   3            Delay(50);
+ 167   3          }
+ 168   2        }
+ 169   1        
+ 170   1        if (value_voltage_LDR_3 < max_average || value_voltage_LDR_4 < max_average)
+ 171   1        {
+ 172   2          Servo_1_On = 1;
+ 173   2          while (position_servo_1 >= 2) 
+ 174   2          {
+ 175   3            ADC_LDR();
+ 176   3            if (value_voltage_LDR_3 >= max_average || value_voltage_LDR_4 >= max_average) 
+ 177   3            {
+C51 COMPILER V9.60.7.0   MAIN                                                              08/07/2025 05:58:37 PAGE 4   
+
+ 178   4              Servo_1_On = 0;
+ 179   4              break;
+ 180   4            }
+ 181   3            position_servo_1 -= 0.25;
+ 182   3            Set_DutyCycle(position_servo_1);
+ 183   3            Delay(50);
+ 184   3          }
+ 185   2        }
+ 186   1        Servo_1_On = 0;
+ 187   1      }
+ 188          
+ 189          void Test_LDR_Servo_2()
+ 190          {
+ 191   1        ADC_LDR();
+ 192   1        if (value_voltage_LDR_1 < max_average || value_voltage_LDR_3 < max_average)
+ 193   1        {
+ 194   2          Servo_2_On = 1;
+ 195   2          while (position_servo_2 <= 14)
+ 196   2          {
+ 197   3            ADC_LDR();
+ 198   3            if (value_voltage_LDR_1 >= max_average || value_voltage_LDR_3 >= max_average) 
+ 199   3            {
+ 200   4              Servo_2_On = 0;
+ 201   4              break;
+ 202   4            }
+ 203   3            position_servo_2 += 0.25;
+ 204   3            Set_DutyCycle(position_servo_2);
+ 205   3            Delay(50);
+ 206   3          }
+ 207   2        }
+ 208   1        
+ 209   1        if (value_voltage_LDR_2 < max_average || value_voltage_LDR_4 < max_average)
+ 210   1        {
+ 211   2          Servo_2_On = 1;
+ 212   2          while (position_servo_2 >= 6) 
+ 213   2          {
+ 214   3            ADC_LDR();
+ 215   3            if (value_voltage_LDR_2 >= max_average || value_voltage_LDR_4 >= max_average) 
+ 216   3            {
+ 217   4              Servo_2_On = 0;
+ 218   4              break;
+ 219   4            }
+ 220   3            position_servo_2 -= 0.25;
+ 221   3            Set_DutyCycle(position_servo_2);
+ 222   3            Delay(50);
+ 223   3          }
+ 224   2        }
+ 225   1        Servo_2_On = 0;
+ 226   1      }
+ 227          
+ 228          void GetMax()
+ 229          {
+ 230   1        float i;
+ 231   1        unsigned int j;
+ 232   1      
+ 233   1        Servo_2_On = 1;
+ 234   1        for (i = 5; i<=14; i+=0.5)
+ 235   1        {
+ 236   2          Set_DutyCycle(i);
+ 237   2          Delay(100);
+ 238   2          for (j = 0; j<=3; j++)
+ 239   2          {
+C51 COMPILER V9.60.7.0   MAIN                                                              08/07/2025 05:58:37 PAGE 5   
+
+ 240   3            Invalue_ADC = ADC_Read(j);
+ 241   3            Transfer_voltage(Invalue_ADC, j);
+ 242   3            if (value_voltage_LDR_1 >= value_voltage_max_LDR_1) value_voltage_max_LDR_1 = value_voltage_LDR_1;
+ 243   3            if (value_voltage_LDR_2 >= value_voltage_max_LDR_2) value_voltage_max_LDR_2 = value_voltage_LDR_2;
+ 244   3            if (value_voltage_LDR_3 >= value_voltage_max_LDR_3) value_voltage_max_LDR_3 = value_voltage_LDR_3;
+ 245   3            if (value_voltage_LDR_4 >= value_voltage_max_LDR_4) value_voltage_max_LDR_4 = value_voltage_LDR_4;
+ 246   3          }
+ 247   2        }
+ 248   1        Set_DutyCycle(5);
+ 249   1        Delay(500);
+ 250   1        max_average = (value_voltage_max_LDR_1 + value_voltage_max_LDR_2 + value_voltage_max_LDR_3 + value_voltag
+             -e_max_LDR_4)/4;
+ 251   1        max_average = max_average/2;
+ 252   1      
+ 253   1        LCD_Command (0x01); 
+ 254   1        sprintf(string, "max:%d", max_average);
+ 255   1        LCD_String_xy(0, 4, string);
+ 256   1        Delay(2000); 
+ 257   1        ADC_LDR();
+ 258   1        LCD_Command (0x01); 
+ 259   1      
+ 260   1        sprintf(string, "L1:%d L2:%d", value_voltage_LDR_1, value_voltage_LDR_2);
+ 261   1        LCD_String_xy(0, 0, string);
+ 262   1      
+ 263   1        sprintf(string, "L3:%d L4:%d", value_voltage_LDR_3, value_voltage_LDR_4);
+ 264   1        LCD_String_xy(1, 0, string);
+ 265   1      
+ 266   1        Servo_2_On = 0;
+ 267   1      }
+ 268          
+ 269          
+ 270          void Test_Servo()
+ 271          {
+ 272   1        float i;
+ 273   1        
+ 274   1        Servo_1_On = 1;
+ 275   1      
+ 276   1        for (i = 2; i<=14; i+=0.1)
+ 277   1        {
+ 278   2          Set_DutyCycle(i);
+ 279   2          Delay(20);
+ 280   2        }
+ 281   1      }
+ 282          
+ 283          int main()
+ 284          {
+ 285   1        position_servo_1 = 2; 
+ 286   1        EA  = 1;            
+ 287   1        ET0 = 1;            
+ 288   1        
+ 289   1        Uart_Init();
+ 290   1        ADC_Init();
+ 291   1        
+ 292   1        LCD_Init();
+ 293   1        LCD_Command (0xC0); 
+ 294   1        LCD_String_xy(0, 1, "Hello Group 2");
+ 295   1        LCD_String_xy(1, 2, "Project HK1");
+ 296   1      
+ 297   1        Timer0_PWM_20ms();
+ 298   1        Servo_1_On = 1;
+ 299   1        Set_DutyCycle(position_servo_1);
+ 300   1        Delay(500);
+C51 COMPILER V9.60.7.0   MAIN                                                              08/07/2025 05:58:37 PAGE 6   
+
+ 301   1        Servo_1_On = 0;
+ 302   1        GetMax();  
+ 303   1      
+ 304   1        while(1)
+ 305   1        {
+ 306   2          Test_LDR_Servo_1(); 
+ 307   2          Test_LDR_Servo_2();
+ 308   2      
+ 309   2          ADC_LDR();  
+ 310   2          sprintf(string, "L1:%d L2:%d", value_voltage_LDR_1, value_voltage_LDR_2);
+ 311   2          LCD_String_xy(0, 0, string);
+ 312   2          sprintf(string, "L3:%d L4:%d", value_voltage_LDR_3, value_voltage_LDR_4);
+ 313   2          LCD_String_xy(1, 0, string);
+ 314   2          Delay(1000);  // 
+ 315   2          
+ 316   2        }
+ 317   1        
+ 318   1      }
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =   1500    ----
+   CONSTANT SIZE    =     57    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =     54      16
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

@@ -1,0 +1,36 @@
+C51 COMPILER V9.60.7.0   TIMER                                                             08/07/2025 05:58:37 PAGE 1   
+
+
+C51 COMPILER V9.60.7.0, COMPILATION OF MODULE TIMER
+OBJECT MODULE PLACED IN .\Objects\TIMER.obj
+COMPILER INVOKED BY: C:\Keil_v5\C51\BIN\C51.EXE TIMER.c OPTIMIZE(8,SPEED) BROWSE DEBUG OBJECTEXTEND PRINT(.\Listings\TIM
+                    -ER.lst) TABS(2) OBJECT(.\Objects\TIMER.obj)
+
+line level    source
+
+   1          #include "TIMER.h"
+   2          #include <reg52.h>
+   3          
+   4          
+   5          void Timer0_init()
+   6          {
+   7   1        TMOD = 0x01;        /* Timer0 mode1 */
+   8   1        TH0 = 0x4C;     /* 50ms timer value */
+   9   1        TL0 = 0x00;      
+  10   1        TR0 = 1;            /* Start timer0 */
+  11   1      }
+  12          
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =     12    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =   ----    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

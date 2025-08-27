@@ -1,0 +1,7 @@
+".\Objects\LCD_1602.obj",
+".\Objects\Lib_8051.obj",
+".\Objects\main.obj",
+".\Objects\TIMER.obj",
+".\Objects\UART.obj" 
+TO ".\Objects\MainCode_SolarEnergyv9" 
+PRINT(".\Listings\MainCode_SolarEnergyv9.m51") RAMSIZE(256) 

@@ -1,0 +1,84 @@
+C51 COMPILER V9.60.7.0   LIB_8051                                                          08/07/2025 05:58:37 PAGE 1   
+
+
+C51 COMPILER V9.60.7.0, COMPILATION OF MODULE LIB_8051
+OBJECT MODULE PLACED IN .\Objects\Lib_8051.obj
+COMPILER INVOKED BY: C:\Keil_v5\C51\BIN\C51.EXE Lib_8051.c OPTIMIZE(8,SPEED) BROWSE DEBUG OBJECTEXTEND PRINT(.\Listings\
+                    -Lib_8051.lst) TABS(2) OBJECT(.\Objects\Lib_8051.obj)
+
+line level    source
+
+   1          #include "Lib_8051.h"
+   2          #include <intrins.h>
+   3          #include "main"
+*** WARNING C318 IN LINE 3 OF Lib_8051.c: can't open file 'main'
+   4          
+   5          #if (FREQ_OSC == 12000000)
+*** WARNING C322 IN LINE 5 OF Lib_8051.c: unknown identifier
+                void Delay (unsigned int TIME_DELAY)
+                {
+                  unsigned int x, y;
+                  for (x = 0; x < TIME_DELAY; x++)
+                  {   
+                    for (y = 0; y < 123; y++);
+                  } 
+                }
+                void Delay_us (unsigned int TIME_DELAY)
+                {
+                  while (TIME_DELAY--)
+                  {
+                    _nop_();
+                  }
+                }
+              
+              #elif (FREQ_OSC == 11059200)
+*** WARNING C322 IN LINE 22 OF Lib_8051.c: unknown identifier
+                void Delay (unsigned int TIME_DELAY)
+                {
+                  unsigned int x, y;
+                  for (x = 0; x < TIME_DELAY; x++)
+                  {   
+                    for (y = 0; y < 113; y++);
+                  } 
+                }
+              
+              #elif (FREQ_OSC == 8000000)
+*** WARNING C322 IN LINE 32 OF Lib_8051.c: unknown identifier
+                void Delay (unsigned int TIME_DELAY)
+                {
+                  unsigned int x, y;
+                  for (x = 0; x < TIME_DELAY; x++)
+                  {   
+                    for (y = 0; y < 218; y++);
+                  } 
+                }
+              
+              #elif (FREQ_OSC == 4000000)
+*** WARNING C322 IN LINE 42 OF Lib_8051.c: unknown identifier
+                void Delay (unsigned int TIME_DELAY)
+                {
+                  unsigned int x, y;
+                  for (x = 0; x < TIME_DELAY; x++)
+                  {   
+                    for (y = 0; y < 106; y++);
+                  } 
+C51 COMPILER V9.60.7.0   LIB_8051                                                          08/07/2025 05:58:37 PAGE 2   
+
+                }
+              
+              #endif 
+  53            
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =   ----    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =   ----    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  5 WARNING(S),  0 ERROR(S)
